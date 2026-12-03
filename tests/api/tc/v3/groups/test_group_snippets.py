@@ -8,6 +8,7 @@ from collections.abc import Callable
 # first-party
 from tcex.api.tc.v3.tql.tql_operator import TqlOperator
 from tests.api.tc.v3.v3_helpers import TestV3, V3Helper
+from tests.instance_data import InstanceData
 
 
 class TestGroupSnippets(TestV3):
@@ -39,22 +40,26 @@ class TestGroupSnippets(TestV3):
     # Create Group
     #
 
-    def test_group_create(self):
+    def test_group_create(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         # Begin Snippet
         group = self.tcex.api.tc.v3.group(
             name='MyAdversary',
             type='Adversary',
         )
 
-        group.create(params={'owner': 'TCI'})
+        group.create(params={'owner': owner_name})
         # End Snippet
 
         # Add cleanup
         group.delete()
 
-    def test_group_stage_group_associations(self):
+    def test_group_stage_group_associations(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         # Begin Snippet
         group = self.tcex.api.tc.v3.group(
             name='MyAdversary',
@@ -65,14 +70,16 @@ class TestGroupSnippets(TestV3):
         association = self.tcex.api.tc.v3.group(name='MyThreat', type='Threat')
         group.stage_associated_group(association)
 
-        group.create(params={'owner': 'TCI'})
+        group.create(params={'owner': owner_name})
         # End Snippet
 
         # Add cleanup
         group.delete()
 
-    def test_group_stage_indicator_associations(self):
+    def test_group_stage_indicator_associations(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         # Begin Snippet
         group = self.tcex.api.tc.v3.group(
             name='MyAdversary',
@@ -83,14 +90,16 @@ class TestGroupSnippets(TestV3):
         association = self.tcex.api.tc.v3.indicator(ip='222.222.222.100', type='Address')
         group.stage_associated_indicator(association)
 
-        group.create(params={'owner': 'TCI'})
+        group.create(params={'owner': owner_name})
         # End Snippet
 
         # Add cleanup
         group.delete()
 
-    def test_group_stage_attribute(self):
+    def test_group_stage_attribute(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         # Begin Snippet
         group = self.tcex.api.tc.v3.group(
             name='MyAdversary',
@@ -104,14 +113,16 @@ class TestGroupSnippets(TestV3):
         )
         group.stage_attribute(attribute)
 
-        group.create(params={'owner': 'TCI'})
+        group.create(params={'owner': owner_name})
         # End Snippet
 
         # Add cleanup
         group.delete()
 
-    def test_group_stage_security_label(self):
+    def test_group_stage_security_label(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         # Begin Snippet
         group = self.tcex.api.tc.v3.group(
             name='MyAdversary',
@@ -122,14 +133,16 @@ class TestGroupSnippets(TestV3):
         security_label = self.tcex.api.tc.v3.security_label(name='TLP:WHITE')
         group.stage_security_label(security_label)
 
-        group.create(params={'owner': 'TCI'})
+        group.create(params={'owner': owner_name})
         # End Snippet
 
         # Add cleanup
         group.delete()
 
-    def test_group_stage_tag(self):
+    def test_group_stage_tag(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         # Begin Snippet
         group = self.tcex.api.tc.v3.group(
             name='MyAdversary',
@@ -140,7 +153,7 @@ class TestGroupSnippets(TestV3):
         tag = self.tcex.api.tc.v3.tag(name='Example-Tag')
         group.stage_tag(tag)
 
-        group.create(params={'owner': 'TCI'})
+        group.create(params={'owner': owner_name})
         # End Snippet
 
         # Add cleanup
@@ -150,17 +163,19 @@ class TestGroupSnippets(TestV3):
     # Delete / Remove
     #
 
-    def test_group_delete_by_id(self):
+    def test_group_delete_by_id(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         group = self.tcex.api.tc.v3.group(
             name='MyAdversary',
             type='Adversary',
         )
-        group.create(params={'owner': 'TCI'})
+        group.create(params={'owner': owner_name})
 
         # Begin Snippet
         group = self.tcex.api.tc.v3.group(id=group.model.id)
-        group.delete(params={'owner': 'TCI'})
+        group.delete(params={'owner': owner_name})
         # End Snippet
 
     def test_group_delete_attribute(self):
@@ -290,26 +305,30 @@ class TestGroupSnippets(TestV3):
     # Get Group
     #
 
-    def test_group_get_by_id(self):
+    def test_group_get_by_id(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         group = self.tcex.api.tc.v3.group(
             name='MyAdversary',
             type='Adversary',
         )
-        group.create(params={'owner': 'TCI'})
+        group.create(params={'owner': owner_name})
 
         # Begin Snippet
         group = self.tcex.api.tc.v3.group(id=group.model.id, params={'fields': ['_all_']})
         group.get()
         # End Snippet
 
-    def test_group_get_tql(self):
+    def test_group_get_tql(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         group = self.tcex.api.tc.v3.group(
             name='MyAdversary',
             type='Adversary',
         )
-        group.create(params={'owner': 'TCI'})
+        group.create(params={'owner': owner_name})
         assert group.model.id is not None, 'Failed to create group.'
         group_id = group.model.id
 
@@ -317,7 +336,7 @@ class TestGroupSnippets(TestV3):
         groups = self.tcex.api.tc.v3.groups()
         groups.filter.date_added(TqlOperator.GT, '1 day ago')
         groups.filter.id(TqlOperator.EQ, group_id)
-        groups.filter.owner_name(TqlOperator.EQ, 'TCI')
+        groups.filter.owner_name(TqlOperator.EQ, owner_name)
         groups.filter.type_name(TqlOperator.EQ, 'Adversary')
         for group in groups:
             print(group.model.dict(exclude_none=True))
@@ -327,8 +346,10 @@ class TestGroupSnippets(TestV3):
     # Update
     #
 
-    def test_group_update(self):
+    def test_group_update(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         group = self.v3_helper.create_group(
             name='MyAdversary',
             type='Adversary',
@@ -337,29 +358,33 @@ class TestGroupSnippets(TestV3):
         # Begin Snippet
         group = self.tcex.api.tc.v3.group(id=group.model.id)
         group.model.name = 'MyAdversary2'
-        group.update(params={'owner': 'TCI'})
+        group.update(params={'owner': owner_name})
         # End Snippet
 
     #
     # Download / Upload
     #
 
-    def test_document_download_pdf(self):
+    def test_document_download_pdf(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         # Begin Snippet
         group = self.tcex.api.tc.v3.group(
             name='MyAdversary',
             type='Adversary',
         )
-        group.create(params={'owner': 'TCI'})
+        group.create(params={'owner': owner_name})
 
         # Begin Snippet
         group = self.tcex.api.tc.v3.group(id=group.model.id)
         _ = group.pdf()  # pdf is returned as bytes
         # End Snippet
 
-    def test_document_upload(self):
+    def test_document_upload(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         file_content = base64.b64decode(self.example_pdf)
         # Begin Snippet
         group = self.tcex.api.tc.v3.group(
@@ -367,7 +392,7 @@ class TestGroupSnippets(TestV3):
             name='MyDocument',
             type='Document',
         )
-        group.create(params={'owner': 'TCI'})
+        group.create(params={'owner': owner_name})
         response = group.upload(file_content)
         if not response.ok:
             print(f'The upload failed: {response.reason}')

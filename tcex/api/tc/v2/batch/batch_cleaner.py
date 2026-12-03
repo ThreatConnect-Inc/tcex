@@ -234,6 +234,38 @@ class BatchCleaner:
                     tag['name'] = formatted
 
     @staticmethod
+    def _utf16_length(value: str) -> int:
+        """Return the length of a string in UTF-16 code units.
+
+        ThreatConnect enforces attribute length in UTF-16 code units (like Java
+        ``String.length``), not Python code points. Characters outside the BMP (emoji,
+        math alphanumerics) are one Python character but two UTF-16 code units.
+
+        Args:
+            value: The string to measure.
+
+        Returns:
+            The number of UTF-16 code units. Lone surrogates are counted, not rejected.
+        """
+        return len(value.encode('utf-16-le', 'surrogatepass')) // 2
+
+    @staticmethod
+    def _utf16_cut(value: str, units: int) -> str:
+        """Return the longest prefix of value that fits in the given UTF-16 code units.
+
+        A surrogate pair is never split; a dangling high surrogate is dropped.
+
+        Args:
+            value: The string to cut.
+            units: The maximum number of UTF-16 code units to keep.
+
+        Returns:
+            The prefix, at most ``units`` UTF-16 code units long.
+        """
+        encoded = value.encode('utf-16-le', 'surrogatepass')[: max(units, 0) * 2]
+        return encoded.decode('utf-16-le', errors='ignore')
+
+    @staticmethod
     def auto_truncate_attribute(
         attribute_type: str,
         attribute_value: str,
@@ -242,6 +274,11 @@ class BatchCleaner:
     ) -> str:
         """Truncate attribute value if it exceeds the maximum length for its type.
 
+        Length is measured and cut in UTF-16 code units, not Python code points, because
+        ThreatConnect enforces the limit in UTF-16 code units. Measuring in code points
+        would leave values containing astral characters (emoji, math alphanumerics) over
+        the limit after truncation.
+
         Args:
             attribute_type: The name of the attribute type.
             attribute_value: The attribute value to potentially truncate.
@@ -249,7 +286,8 @@ class BatchCleaner:
             ellipsis: The string to append when truncating. Defaults to '...'.
 
         Returns:
-            The original value if within limits, or the truncated value with ellipsis.
+            The original value if within limits (in UTF-16 code units), or the truncated
+            value with ellipsis, never exceeding the limit in UTF-16 code units.
         """
         config = attribute_config.get(attribute_type)
         if not config:
@@ -262,13 +300,14 @@ class BatchCleaner:
         if not isinstance(attribute_value, str):
             return attribute_value
 
-        if len(attribute_value) <= max_length:
+        if BatchCleaner._utf16_length(attribute_value) <= max_length:
             return attribute_value
 
-        if max_length <= len(ellipsis):
-            return attribute_value[:max_length]
+        ellipsis_length = BatchCleaner._utf16_length(ellipsis)
+        if max_length <= ellipsis_length:
+            return BatchCleaner._utf16_cut(attribute_value, max_length)
 
-        return attribute_value[: max_length - len(ellipsis)] + ellipsis
+        return BatchCleaner._utf16_cut(attribute_value, max_length - ellipsis_length) + ellipsis
 
     @staticmethod
     def clean_attributes(

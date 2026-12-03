@@ -720,12 +720,11 @@ class GenerateObjectABC(GenerateABC, ABC):
                     f'| UserModel | UserGroupModel'
                 ),
                 f'{self.i2}):',
+                f'{self.i3}if type.lower() == "user":',
+                f'{self.i4}self.model.assignee.type = "User"',
+                f'{self.i3}elif type.lower() == "group":',
+                f'{self.i4}self.model.assignee.type = "Group"',
                 f'{self.i3}self.model.assignee.data = data  # type: ignore',
-                # f'{self.i2}data._staged = True
-                # f'{self.i2}self.model.assignee._staged = True
-                # f'{self.i2}self.model.assignee.type = type',
-                # pylance shows a warning on type here, but it in not handling inheritance properly.
-                # f'{self.i2}self.model.assignee.data = data',
                 f'{self.i2}self.model.assignee.data._staged = True  # type: ignore  # noqa: SLF001',
                 '',
                 '',

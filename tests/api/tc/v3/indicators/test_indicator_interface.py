@@ -11,6 +11,7 @@ from _pytest.fixtures import FixtureRequest
 # first-party
 from tcex.api.tc.v3.tql.tql_operator import TqlOperator
 from tests.api.tc.v3.v3_helpers import TestV3, V3Helper
+from tests.instance_data import TEST_LABEL, InstanceData
 
 
 class TestIndicators(TestV3):
@@ -81,7 +82,7 @@ class TestIndicators(TestV3):
         indicator_data = {
             'active': True,
             'confidence': 75,
-            'description': 'TcEx Testing',
+            'description': TEST_LABEL,
             'ip': '123.123.123.124',
             'rating': 3,
             'source': None,
@@ -92,7 +93,7 @@ class TestIndicators(TestV3):
         # [Create Testing] define object data
         attribute_data = {
             'type': 'Description',
-            'value': 'TcEx Testing',
+            'value': TEST_LABEL,
             'default': True,
         }
         indicator.stage_attribute(attribute_data)
@@ -105,7 +106,7 @@ class TestIndicators(TestV3):
 
         # [Create Testing] define object data
         tag_data = {
-            'name': 'TcEx Testing',
+            'name': TEST_LABEL,
         }
         indicator.stage_tag(tag_data)
 
@@ -236,7 +237,7 @@ class TestIndicators(TestV3):
                     'active': True,
                     'attribute': {'type': 'Description', 'value': indicator_tag},
                     'confidence': randint(0, 100),
-                    'description': 'TcEx Testing',
+                    'description': TEST_LABEL,
                     'rating': randint(1, 5),
                     'security_labels': {'name': 'TLP:WHITE'},
                     'source': None,
@@ -273,7 +274,7 @@ class TestIndicators(TestV3):
                     'active': True,
                     'attribute': {'type': 'Description', 'value': indicator_tag},
                     'confidence': randint(0, 100),
-                    'description': 'TcEx Testing',
+                    'description': TEST_LABEL,
                     'rating': randint(1, 5),
                     'security_labels': {'name': 'TLP:WHITE'},
                     'source': None,
@@ -310,8 +311,10 @@ class TestIndicators(TestV3):
 
         assert not chosen_indicator_ids, 'Not all indicators ids were returned'
 
-    def test_indicator_address(self, request: FixtureRequest):
+    def test_indicator_address(self, request: FixtureRequest, instance_data: InstanceData):
         """Test Artifact get single attached to task by id"""
+        owner_name = instance_data.owner_name
+
         associated_indicator = self.v3_helper.create_indicator()
         associated_group = self.v3_helper.create_group(
             **{  # type: ignore
@@ -331,7 +334,7 @@ class TestIndicators(TestV3):
             'confidence': randint(0, 100),
             # for create indicator send value1 instead of ip
             'value1': f'123.{randint(1,255)}.{randint(1,255)}.{randint(1,255)}',
-            'owner_name': 'TCI',
+            'owner_name': owner_name,
             'rating': randint(1, 5),
             'security_labels': {'name': 'TLP:WHITE'},
             'source': None,

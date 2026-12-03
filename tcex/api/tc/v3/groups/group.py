@@ -37,6 +37,8 @@ class Group(ObjectABC):
     """Groups Object.
 
     Args:
+        ai_last_retrieval_date (str, kwargs): The date and time that the AI insight was produced in
+            the external system.
         assignments (TaskAssignees, kwargs): A list of assignees and escalatees associated with this
             group (Task specific).
         associated_artifacts (Artifacts, kwargs): A list of Artifacts associated with this Group.

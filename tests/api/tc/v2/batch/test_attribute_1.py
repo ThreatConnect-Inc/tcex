@@ -5,6 +5,7 @@ import pytest
 
 # first-party
 from tcex.tcex import TcEx
+from tests.instance_data import InstanceData
 
 
 class TestAttributes:
@@ -24,10 +25,18 @@ class TestAttributes:
         ],
     )
     def test_attributes(
-        self, name, description, attr_type, attr_value, displayed, source, tcex: TcEx
+        self,
+        name,
+        description,
+        attr_type,
+        attr_value,
+        displayed,
+        source,
+        tcex: TcEx,
+        instance_data: InstanceData,
     ):
         """Test batch attributes creation"""
-        batch = tcex.api.tc.v2.batch(owner='TCI')
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
         xid = batch.generate_xid(['pytest', 'adversary', name])
         ti = batch.adversary(name=name, xid=xid)
 

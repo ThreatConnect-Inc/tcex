@@ -10,6 +10,8 @@
 __pycache__
 .pytest_cache
 *.env
+.env*
+!.env-template
 *.pyc
 .coverage
 .tox
@@ -22,6 +24,7 @@ deps
 dist
 target
 temp
+temp_*
 *.egg-info
 
 #-------------------------------------------------
