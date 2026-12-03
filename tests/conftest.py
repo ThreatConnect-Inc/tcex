@@ -1,12 +1,14 @@
 """TcEx Framework Module"""
 
 # standard library
+import contextlib
 import hashlib
 import logging
 import os
 import re
 import shutil
 from collections.abc import Callable, Iterator
+from pathlib import Path
 
 # third-party
 import fakeredis
@@ -22,6 +24,7 @@ from tcex.logger.trace_logger import TraceLogger
 from tcex.pleb.cached_property import cached_property
 from tcex.pleb.scoped_property import scoped_property
 from tcex.registry import registry
+from tests.instance_data import InstanceData
 from tests.mock_app import MockApp
 
 _logger: TraceLogger = logging.getLogger(__name__.split('.', maxsplit=1)[0])  # type: ignore
@@ -177,6 +180,16 @@ def tcex_proxy() -> Iterator[TcEx]:
     app.tcex.app.token.shutdown = True
 
 
+@pytest.fixture(scope='session')
+def instance_data() -> InstanceData:
+    """Return the lazy, per-worker cache of instance-specific test data.
+
+    This fixture never raises and never touches the network; discovery happens in the
+    accessors (``require_*`` skips, hard errors raise there).
+    """
+    return InstanceData()
+
+
 #
 # pytest startup/shutdown configuration
 #
@@ -203,12 +216,33 @@ def pytest_configure(config):
     RedisClient.client = client_prop  # type: ignore
 
 
+def _reset_filesystem_cache(config) -> None:
+    """Delete stale cached_property_filesystem pickles from a previous test run.
+
+    The filesystem cache has a 24h TTL while instance data (e.g. user groups) can change between
+    runs, so stale pickles must never leak into a new session. The tests write the cache to
+    ``tests/tcex_cache`` (Input sets tempfile.tempdir to the tests dir), so that directory is
+    targeted explicitly. Only the controller process cleans up; xdist workers share the files.
+    """
+    if hasattr(config, 'workerinput'):
+        return
+
+    cache_dir = Path(os.environ['TCEX_TEST_DIR']) / 'tcex_cache'
+    if not cache_dir.is_dir():
+        return
+
+    for cache_file in cache_dir.glob('*.pkl'):
+        with contextlib.suppress(OSError):
+            cache_file.unlink()
+
+
 def pytest_sessionstart(session):
     """Execute session start logic.
 
     Runs after the Session object has been created and before performing collection and entering
     the run test loop.
     """
+    _reset_filesystem_cache(session.config)
 
 
 def pytest_sessionfinish(session, exitstatus):

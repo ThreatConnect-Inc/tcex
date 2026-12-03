@@ -12,6 +12,7 @@ from tcex.input.field_type import EditChoice, edit_choice
 from tcex.pleb.cached_property import cached_property
 from tcex.pleb.scoped_property import scoped_property
 from tests.input.field_type.util import InputTest
+from tests.instance_data import InstanceData
 from tests.mock_app import MockApp  # TYPE-CHECKING
 
 
@@ -90,22 +91,34 @@ class TestInputsFieldTypes(InputTest):
             #
             # Pass Testing
             #
-            ('bsummers@threatconnect.com', 'bsummers@threatconnect.com', False, False, None, False),
-            (
-                '${users:bsummers@threatconnect.com}',
-                'bsummers@threatconnect.com',
+            # the {owner}, {user} and {user_group} tokens are resolved in the test body through
+            # instance_data, so no instance specific data is hardcoded here.
+            pytest.param(
+                '{user}',
+                '{user}',
                 False,
                 False,
                 None,
-                False
+                False,
+                id='instance_user',
             ),
-            (
-                '${user_groups:bsummers@threatconnect.com}',
-                'bsummers@threatconnect.com',
+            pytest.param(
+                '${users:{user}}',
+                '{user}',
                 False,
                 False,
                 None,
-                False
+                False,
+                id='instance_user_users_prefix',
+            ),
+            pytest.param(
+                '${user_groups:{user_group}}',
+                '{user_group}',
+                False,
+                False,
+                None,
+                False,
+                id='instance_user_group_user_groups_prefix',
             ),
             # required, normal input
             ('choice_1', 'choice_1', False, False, None, False),
@@ -121,7 +134,7 @@ class TestInputsFieldTypes(InputTest):
             # pass in indicator type
             ('Host', 'Host', False, False, None, False),
             # pass in Owner
-            ('TCI', 'TCI', False, False, None, False),
+            pytest.param('{owner}', '{owner}', False, False, None, False, id='instance_owner'),
             # optional, null input
             (None, None, True, False, None, False),
             # pass transformations dict, valid value should be transformed
@@ -162,6 +175,7 @@ class TestInputsFieldTypes(InputTest):
         allow_additional: bool,
         playbook_app: Callable[..., MockApp],
         transformations: dict,
+        instance_data: InstanceData,
     ):
         """Test Custom EditChoice field type.
 
@@ -184,6 +198,13 @@ class TestInputsFieldTypes(InputTest):
                     value_transformations=transformations, allow_additional=allow_additional
                 )
             )  # type: ignore
+
+        # resolve placeholder tokens; the validator returns the instance's casing of the matched
+        # valid value, so expected uses the same value.
+        if input_value:
+            input_value = instance_data.resolve(input_value)
+        if expected:
+            expected = instance_data.resolve(expected)
 
         pytest_model = PytestModelOptional
         if optional is False:

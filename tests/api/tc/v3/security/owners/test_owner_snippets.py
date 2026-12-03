@@ -6,6 +6,7 @@ import pytest
 # first-party
 from tcex.api.tc.v3.tql.tql_operator import TqlOperator
 from tests.api.tc.v3.v3_helpers import TestV3, V3Helper
+from tests.instance_data import InstanceData
 
 
 class TestOwnerSnippets(TestV3):
@@ -51,27 +52,29 @@ class TestOwnerSnippets(TestV3):
             print(owner.model.dict(exclude_none=True))
         # End Snippet
 
-    def test_owner_get_by_id(self):
+    def test_owner_get_by_id(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         # Begin Snippet
         owners = self.tcex.api.tc.v3.owners()
-        owners.filter.owner_name(TqlOperator.EQ, 'TCI')
-        tci_owner_id = None
+        owners.filter.owner_name(TqlOperator.EQ, owner_name)
+        owner_id = None
         for owner in owners:
-            tci_owner_id = owner.model.id
+            owner_id = owner.model.id
         # End Snippet
 
-        if tci_owner_id is None:
-            pytest.fail('TCI owner not found')
+        if owner_id is None:
+            pytest.fail(f'{owner_name} owner not found')
 
-        owner = self.tcex.api.tc.v3.owner(id=tci_owner_id)
+        owner = self.tcex.api.tc.v3.owner(id=owner_id)
         owner.get()
 
         # self.v3_helper.tql_generator(owner.model, 'owner')
         # self.v3_helper.assert_generator(owner.model, 'owner')
 
-        assert owner.model.id == tci_owner_id
-        assert owner.model.name == 'TCI'
+        assert owner.model.id == owner_id
+        assert owner.model.name == owner_name
         assert owner.model.owner_role == 'Organization Administrator'
         assert owner.model.perm_apps == 'BUILD'
         assert owner.model.perm_artifact == 'FULL'
@@ -99,13 +102,14 @@ class TestOwnerSnippets(TestV3):
         assert owner.model.type == 'Organization'
 
     @pytest.mark.parametrize(
-        'name',
-        [
-            ('TCI'),
+        argnames='name',
+        argvalues=[
+            pytest.param('{owner}', id='instance_owner'),
         ],
     )
-    def test_cached_dict(self, name: str):
+    def test_cached_dict(self, name: str, instance_data: InstanceData):
         """Test that the cached data contains the expected name."""
+        name = instance_data.resolve(name)
         # Manual runs of this test case return a runtime of 9 seconds when not cached and
         # less than 0.1 seconds when cached, so the cache is providing a significant performance
         # improvement.

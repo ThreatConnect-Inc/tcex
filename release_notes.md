@@ -1,11 +1,13 @@
 # Release Notes
 
-## 4.0.12-dev0
+## 4.0.12
 
--   APP-5511 - [Batch] Update dedupe logic to handle case-insensitive IOC types.
+-   APP-5511 - [Batch] Update dedupe logic to handle case-insensitive IOC types
 -   APP-5497 - [API] Fixed encoding when passing indicator value as an id
 -   APP-5613 - [AI] Hardened enforce_no_branch_change.sh / enforce_no_commit.sh hooks for portability
 -   APP-5614 - Loosened dependency version pins in pyproject.toml to reduce future CVE churn
+-   APP-5648 - [Batch] Fixed auto truncate of attribute values to measure length in UTF-16 code units (as enforced by ThreatConnect) so values with emoji/astral characters no longer exceed the limit
+-   APP-6017 - [API] Fixed stage_assignee on cases and tasks to honor the `type` argument when given a model object (AssigneeUserModel, AssigneeUserGroupModel, UserModel, UserGroupModel); callers that passed a mismatched `type` and relied on it being ignored will now see the assignee type change
 
 ## 4.0.11
 

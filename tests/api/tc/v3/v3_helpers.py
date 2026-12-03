@@ -18,6 +18,7 @@ from tcex.api.tc.v3.tql.tql_operator import TqlOperator
 from tcex.api.tc.v3.v3 import V3
 from tcex.tcex import TcEx
 from tcex.util.util import Util
+from tests.instance_data import TEST_LABEL, InstanceData
 from tests.mock_app import MockApp
 
 
@@ -651,7 +652,7 @@ class V3Helper:
         indicator_data = {
             'active': kwargs.get('active', True),
             'confidence': kwargs.get('confidence', 0),
-            'description': 'TcEx Testing',
+            'description': TEST_LABEL,
             'ownerName': kwargs.get('ownerName'),
             'rating': kwargs.get('rating'),
             'type': type_,
@@ -732,13 +733,16 @@ class V3Helper:
         # Use the test case name in xid and to control delete
         test_case_name = inspect.stack()[1].function
 
+        # network-free owner name (TC_TEST_OWNER > TC_OWNER > default); no fixture available here
+        owner_name = InstanceData().owner_name
+
         # create victim
         victim_data = {
             'name': kwargs.get('name', test_case_name),
             'description': kwargs.get('description') or 'Example Victim Description',
             'nationality': kwargs.get('nationality') or 'American',
-            'org': kwargs.get('org') or 'TCI',
-            'owner_name': kwargs.get('owner_name') or 'TCI',
+            'org': kwargs.get('org') or owner_name,
+            'owner_name': kwargs.get('owner_name') or owner_name,
             'suborg': kwargs.get('suborg') or 'Example Sub Org',
             'work_location': kwargs.get('work_location') or 'Home',
         }

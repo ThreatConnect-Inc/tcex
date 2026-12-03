@@ -3,6 +3,7 @@
 # first-party
 from tcex.api.tc.v3.tql.tql_operator import TqlOperator
 from tests.api.tc.v3.v3_helpers import TestV3, V3Helper
+from tests.instance_data import InstanceData
 
 
 class TestVictimSnippets(TestV3):
@@ -10,8 +11,10 @@ class TestVictimSnippets(TestV3):
 
     v3_helper = V3Helper('victims')
 
-    def test_victim_create(self):
+    def test_victim_create(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         # Begin Snippet
         victim = self.tcex.api.tc.v3.victim(
             name='MyVictim-01',
@@ -22,14 +25,16 @@ class TestVictimSnippets(TestV3):
             work_location='Home',
         )
 
-        victim.create(params={'owner': 'TCI'})
+        victim.create(params={'owner': owner_name})
         # End Snippet
 
         # Add cleanup
         victim.delete()
 
-    def test_victim_stage_attribute(self):
+    def test_victim_stage_attribute(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         # Begin Snippet
         victim = self.tcex.api.tc.v3.victim(
             name='MyVictim-02',
@@ -47,14 +52,16 @@ class TestVictimSnippets(TestV3):
         )
         victim.stage_attribute(attribute)
 
-        victim.create(params={'owner': 'TCI'})
+        victim.create(params={'owner': owner_name})
         # End Snippet
 
         # Add cleanup
         victim.delete()
 
-    def test_victim_stage_security_label(self):
+    def test_victim_stage_security_label(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         # Begin Snippet
         victim = self.tcex.api.tc.v3.victim(
             name='MyVictim-03',
@@ -69,14 +76,16 @@ class TestVictimSnippets(TestV3):
         security_label = self.tcex.api.tc.v3.security_label(name='TLP:WHITE')
         victim.stage_security_label(security_label)
 
-        victim.create(params={'owner': 'TCI'})
+        victim.create(params={'owner': owner_name})
         # End Snippet
 
         # Add cleanup
         victim.delete()
 
-    def test_victim_stage_tag(self):
+    def test_victim_stage_tag(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         # Begin Snippet
         victim = self.tcex.api.tc.v3.victim(
             name='MyVictim-04',
@@ -91,7 +100,7 @@ class TestVictimSnippets(TestV3):
         tag = self.tcex.api.tc.v3.tag(name='Example-Tag')
         victim.stage_tag(tag)
 
-        victim.create(params={'owner': 'TCI'})
+        victim.create(params={'owner': owner_name})
         # End Snippet
 
         # Add cleanup
@@ -101,22 +110,20 @@ class TestVictimSnippets(TestV3):
     # Delete
     #
 
-    def test_victim_delete_by_id(self):
+    def test_victim_delete_by_id(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         victim = self.v3_helper.create_victim()
 
         # Begin Snippet
         victim = self.tcex.api.tc.v3.victim(id=victim.model.id)
-        victim.delete(params={'owner': 'TCI'})
+        victim.delete(params={'owner': owner_name})
         # End Snippet
 
     def test_victim_delete_by_name(self):
         """Test snippet"""
         victim = self.v3_helper.create_victim(name='MyVictim-05')
-        # victim = self.tcex.api.tc.v3.victim(
-        #     name='MyVictim',
-        # )
-        # victim.create(params={'owner': 'TCI'})
 
         # Begin Snippet
         victims = self.tcex.api.tc.v3.victims()
@@ -228,13 +235,15 @@ class TestVictimSnippets(TestV3):
     # Update Victim
     #
 
-    def test_victim_update(self):
+    def test_victim_update(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         victim = self.v3_helper.create_victim(name='Name to be Updated')
 
         # Begin Snippet
         victim = self.tcex.api.tc.v3.victim(id=victim.model.id)
         # This will update the name to "MyVictim"
         victim.model.name = 'MyVictim-07'
-        victim.update(params={'owner': 'TCI'})
+        victim.update(params={'owner': owner_name})
         # End Snippet

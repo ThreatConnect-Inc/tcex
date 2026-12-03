@@ -1,7 +1,6 @@
 """TcEx Framework Module"""
 
 # standard library
-import os
 from datetime import datetime, timedelta
 
 # third-party
@@ -9,21 +8,22 @@ from _pytest.fixtures import FixtureRequest
 
 # first-party
 from tcex import TcEx
+from tests.instance_data import InstanceData
 
 
 class TestBatch:
     """Test the TcEx Batch Module."""
 
     @staticmethod
-    def test_batch_action(tcex: TcEx):
+    def test_batch_action(tcex: TcEx, instance_data: InstanceData):
         """Test batch attributes creation"""
-        batch = tcex.api.tc.v2.batch(action='Delete', owner=os.getenv('TC_OWNER', 'TCI'))
+        batch = tcex.api.tc.v2.batch(action='Delete', owner=instance_data.owner_name)
         assert batch.action == 'Delete'
 
     @staticmethod
-    def test_batch_group_existing(request: FixtureRequest, tcex: TcEx):
+    def test_batch_group_existing(request: FixtureRequest, tcex: TcEx, instance_data: InstanceData):
         """Test batch attributes creation"""
-        batch = tcex.api.tc.v2.batch(owner=os.getenv('TC_OWNER', 'TCI'))
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
         group_data = {
             'first_seen': (datetime.now() - timedelta(days=2)).isoformat(),
             'name': request.node.name,
@@ -38,9 +38,11 @@ class TestBatch:
         assert batch.group_len == 1
 
     @staticmethod
-    def test_batch_group_existing_shelf(request: FixtureRequest, tcex: TcEx):
+    def test_batch_group_existing_shelf(
+        request: FixtureRequest, tcex: TcEx, instance_data: InstanceData
+    ):
         """Test batch attributes creation"""
-        batch = tcex.api.tc.v2.batch(owner=os.getenv('TC_OWNER', 'TCI'))
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
         group_data = {
             'first_seen': (datetime.now() - timedelta(days=2)).isoformat(),
             'name': request.node.name,
@@ -56,9 +58,9 @@ class TestBatch:
         assert batch.group_len == 1
 
     @staticmethod
-    def test_batch_group_file(request: FixtureRequest, tcex: TcEx):
+    def test_batch_group_file(request: FixtureRequest, tcex: TcEx, instance_data: InstanceData):
         """Test batch attributes creation"""
-        batch = tcex.api.tc.v2.batch(owner=os.getenv('TC_OWNER', 'TCI'))
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
 
         def file_content(xid):
             """Return dummy file content."""
@@ -78,9 +80,11 @@ class TestBatch:
         assert file_content == group_data['file_content'](group_data.get('xid'))
 
     @staticmethod
-    def test_batch_indicator_existing(request: FixtureRequest, tcex: TcEx):
+    def test_batch_indicator_existing(
+        request: FixtureRequest, tcex: TcEx, instance_data: InstanceData
+    ):
         """Test batch attributes creation"""
-        batch = tcex.api.tc.v2.batch(owner=os.getenv('TC_OWNER', 'TCI'))
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
         indicator_data = {
             'confidence': 42,
             'ip': '1.1.1.1',
@@ -97,9 +101,11 @@ class TestBatch:
         assert batch.indicator_len == 1
 
     @staticmethod
-    def test_batch_indicator_existing_shelf(request: FixtureRequest, tcex: TcEx):
+    def test_batch_indicator_existing_shelf(
+        request: FixtureRequest, tcex: TcEx, instance_data: InstanceData
+    ):
         """Test batch attributes creation"""
-        batch = tcex.api.tc.v2.batch(owner=os.getenv('TC_OWNER', 'TCI'))
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
         indicator_data = {
             'confidence': 42,
             'ip': '1.1.1.1',
@@ -117,9 +123,9 @@ class TestBatch:
         assert batch.indicator_len == 1
 
     @staticmethod
-    def test_batch_indicator_expand(tcex: TcEx):
+    def test_batch_indicator_expand(tcex: TcEx, instance_data: InstanceData):
         """Test batch attributes creation"""
-        batch = tcex.api.tc.v2.batch(owner=os.getenv('TC_OWNER', 'TCI'))
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
         indicator_data = (
             'e3fc50a88d0a364313df4b21ef20c29e : '
             '92170cdc034b2ff819323ff670d3b7266c8bffcd : '

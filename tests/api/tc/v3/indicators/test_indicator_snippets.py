@@ -9,6 +9,7 @@ import pytest
 # first-party
 from tcex.api.tc.v3.tql.tql_operator import TqlOperator
 from tests.api.tc.v3.v3_helpers import TestV3, V3Helper
+from tests.instance_data import InstanceData
 
 
 class TestIndicatorSnippets(TestV3):
@@ -30,8 +31,10 @@ class TestIndicatorSnippets(TestV3):
     # Create Indicators
     #
 
-    def test_address_create(self):
+    def test_address_create(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         # Begin Snippet
         indicator = self.tcex.api.tc.v3.indicator(
             confidence=74,
@@ -40,14 +43,16 @@ class TestIndicatorSnippets(TestV3):
             type='Address',
         )
 
-        indicator.create(params={'owner': 'TCI'})
+        indicator.create(params={'owner': owner_name})
         # End Snippet
 
         # Add cleanup
         indicator.delete()
 
-    def test_address_stage_group_associations(self):
+    def test_address_stage_group_associations(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         # Begin Snippet
         indicator = self.tcex.api.tc.v3.indicator(
             confidence=74,
@@ -60,14 +65,16 @@ class TestIndicatorSnippets(TestV3):
         association = self.tcex.api.tc.v3.group(name='MyGroup', type='Adversary')
         indicator.stage_associated_group(association)
 
-        indicator.create(params={'owner': 'TCI'})
+        indicator.create(params={'owner': owner_name})
         # End Snippet
 
         # Add cleanup
         indicator.delete()
 
-    def test_address_stage_attribute(self):
+    def test_address_stage_attribute(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         # Begin Snippet
         indicator = self.tcex.api.tc.v3.indicator(
             confidence=74,
@@ -83,14 +90,16 @@ class TestIndicatorSnippets(TestV3):
         )
         indicator.stage_attribute(attribute)
 
-        indicator.create(params={'owner': 'TCI'})
+        indicator.create(params={'owner': owner_name})
         # End Snippet
 
         # Add cleanup
         indicator.delete()
 
-    def test_address_stage_security_label(self):
+    def test_address_stage_security_label(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         # Begin Snippet
         indicator = self.tcex.api.tc.v3.indicator(
             confidence=74,
@@ -103,14 +112,16 @@ class TestIndicatorSnippets(TestV3):
         security_label = self.tcex.api.tc.v3.security_label(name='TLP:WHITE')
         indicator.stage_security_label(security_label)
 
-        indicator.create(params={'owner': 'TCI'})
+        indicator.create(params={'owner': owner_name})
         # End Snippet
 
         # Add cleanup
         indicator.delete()
 
-    def test_address_stage_tag(self):
+    def test_address_stage_tag(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         # Begin Snippet
         indicator = self.tcex.api.tc.v3.indicator(
             confidence=74,
@@ -123,7 +134,7 @@ class TestIndicatorSnippets(TestV3):
         tag = self.tcex.api.tc.v3.tag(name='Example-Tag')
         indicator.stage_tag(tag)
 
-        indicator.create(params={'owner': 'TCI'})
+        indicator.create(params={'owner': owner_name})
         # End Snippet
 
         # Add cleanup
@@ -133,34 +144,38 @@ class TestIndicatorSnippets(TestV3):
     # Delete Indicators
     #
 
-    def test_address_delete_by_id(self):
+    def test_address_delete_by_id(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         indicator = self.tcex.api.tc.v3.indicator(
             confidence=74,
             ip='111.111.111.110',
             rating=4,
             type='Address',
         )
-        indicator.create(params={'owner': 'TCI'})
+        indicator.create(params={'owner': owner_name})
 
         # Begin Snippet
         indicator = self.tcex.api.tc.v3.indicator(id=indicator.model.id)
-        indicator.delete(params={'owner': 'TCI'})
+        indicator.delete(params={'owner': owner_name})
         # End Snippet
 
-    def test_address_delete_by_summary(self):
+    def test_address_delete_by_summary(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         indicator = self.tcex.api.tc.v3.indicator(
             confidence=74,
             ip='111.111.111.112',
             rating=4,
             type='Address',
         )
-        indicator.create(params={'owner': 'TCI'})
+        indicator.create(params={'owner': owner_name})
 
         # Begin Snippet
         indicator = self.tcex.api.tc.v3.indicator(summary='111.111.111.112')
-        indicator.delete(params={'owner': 'TCI'})
+        indicator.delete(params={'owner': owner_name})
         # End Snippet
 
     def test_address_delete_attribute(self):
@@ -520,15 +535,17 @@ class TestIndicatorSnippets(TestV3):
         # Add cleanup
         indicator.delete()
 
-    def test_indicator_get_by_raw_tql(self):
+    def test_indicator_get_by_raw_tql(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         indicator = self.v3_helper.create_indicator(type_='Host', value1='example-04.com')
 
         # Begin Snippet
         indicators = self.tcex.api.tc.v3.indicators()
         indicators.filter.tql = (
             'typeName in ("Host", "Address", "EmailAddress", "File", "URL") and '
-            '(summary like "%example%" or tag like "%example%") and (ownerName EQ "TCI")'
+            f'(summary like "%example%" or tag like "%example%") and (ownerName EQ "{owner_name}")'
         )
 
         for indicator in indicators:
@@ -542,29 +559,33 @@ class TestIndicatorSnippets(TestV3):
     # Update Indicators
     #
 
-    def test_address_update(self):
+    def test_address_update(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         indicator = self.tcex.api.tc.v3.indicator(
             confidence=74,
             ip='111.111.111.122',
             rating=4,
             type='Address',
         )
-        indicator.create(params={'owner': 'TCI'})
+        indicator.create(params={'owner': owner_name})
 
         # Begin Snippet
         indicator = self.tcex.api.tc.v3.indicator(summary='111.111.111.122')
         # This will update the confidence to "50"
         indicator.model.confidence = 50
-        indicator.update(params={'owner': 'TCI'})
+        indicator.update(params={'owner': owner_name})
         # End Snippet
 
     #
     # Get Deleted Indicators
     #
 
-    def test_indicator_deleted(self):
+    def test_indicator_deleted(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         indicator = self.v3_helper.create_indicator(
             value1='111.111.111.124',
             type='Address',
@@ -574,7 +595,7 @@ class TestIndicatorSnippets(TestV3):
         # Begin Snippet
         # The "deleted()" method will not use the params set on the `Indicators` object.
         for indicator in self.tcex.api.tc.v3.indicators().deleted(
-            deleted_since='1 day ago', type_='Address', owner='TCI'
+            deleted_since='1 day ago', type_='Address', owner=owner_name
         ):
             print(indicator.model.dict(exclude_none=True))
         # End Snippet

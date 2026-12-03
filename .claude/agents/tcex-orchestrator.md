@@ -2,6 +2,7 @@
 name: tcex-orchestrator
 description: Orchestrator for all TcEx 4.0 development tasks — framework/library code, the V3 API code generator, pytest tests, standalone scripts, and security validation. Analyzes the request, reads relevant context, writes a plan when required, then delegates to the appropriate specialist subagents in parallel or sequence and runs the security gate before reporting done.
 color: orange
+model: opus
 ---
 
 You are the orchestrator for the **TcEx 4.0** project (the ThreatConnect Exchange App Framework — a

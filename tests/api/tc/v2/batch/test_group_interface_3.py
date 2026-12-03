@@ -5,6 +5,7 @@ import pytest
 
 # first-party
 from tcex import TcEx
+from tests.instance_data import InstanceData
 
 
 class TestGroup3:
@@ -22,9 +23,11 @@ class TestGroup3:
             ('pytest-adversary-i3-004', 'Example #4', 'PYTEST4', 'PyTest4'),
         ],
     )
-    def test_adversary(self, name, description, label, tag, tcex: TcEx):
+    def test_adversary(
+        self, name, description, label, tag, tcex: TcEx, instance_data: InstanceData
+    ):
         """Test adversary creation"""
-        batch = tcex.api.tc.v2.batch(owner='TCI')
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
         xid = batch.generate_xid(['pytest', 'adversary', name])
         ti = batch.add_group(
             {
@@ -53,9 +56,9 @@ class TestGroup3:
             ('pytest-campaign-i3-004', 'Example #4', 'PYTEST4', 'PyTest4'),
         ],
     )
-    def test_campaign(self, name, description, label, tag, tcex: TcEx):
+    def test_campaign(self, name, description, label, tag, tcex: TcEx, instance_data: InstanceData):
         """Test campaign creation"""
-        batch = tcex.api.tc.v2.batch(owner='TCI')
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
         xid = batch.generate_xid(['pytest', 'campaign', name])
         ti = batch.add_group(
             {
@@ -84,9 +87,9 @@ class TestGroup3:
             ('pytest-document-i3-004', 'Example #4', 'PYTEST4', 'PyTest4'),
         ],
     )
-    def test_document(self, name, description, label, tag, tcex: TcEx):
+    def test_document(self, name, description, label, tag, tcex: TcEx, instance_data: InstanceData):
         """Test document creation"""
-        batch = tcex.api.tc.v2.batch(owner='TCI')
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
         xid = batch.generate_xid(['pytest', 'document', name])
         ti = batch.add_group(
             {
@@ -117,9 +120,11 @@ class TestGroup3:
             ('pytest-document-malware-i3-004', 'Example #4', 'PYTEST4', 'PyTest4'),
         ],
     )
-    def test_document_malware(self, name, description, label, tag, tcex: TcEx):
+    def test_document_malware(
+        self, name, description, label, tag, tcex: TcEx, instance_data: InstanceData
+    ):
         """Test document creation"""
-        batch = tcex.api.tc.v2.batch(owner='TCI')
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
         xid = batch.generate_xid(['pytest', 'document', name])
         ti = batch.add_group(
             {
@@ -152,9 +157,9 @@ class TestGroup3:
             ('pytest-email-i3-004', 'Example #4', 'PYTEST4', 'PyTest4'),
         ],
     )
-    def test_email(self, name, description, label, tag, tcex: TcEx):
+    def test_email(self, name, description, label, tag, tcex: TcEx, instance_data: InstanceData):
         """Test email creation"""
-        batch = tcex.api.tc.v2.batch(owner='TCI')
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
         xid = batch.generate_xid(['pytest', 'email', name])
         ti = batch.add_group(
             {
@@ -186,9 +191,9 @@ class TestGroup3:
             ('pytest-event-i3-004', 'Example #4', 'PYTEST4', 'PyTest4'),
         ],
     )
-    def test_event(self, name, description, label, tag, tcex: TcEx):
+    def test_event(self, name, description, label, tag, tcex: TcEx, instance_data: InstanceData):
         """Test event creation"""
-        batch = tcex.api.tc.v2.batch(owner='TCI')
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
         xid = batch.generate_xid(['pytest', 'event', name])
         ti = batch.add_group(
             {
@@ -217,9 +222,9 @@ class TestGroup3:
             ('pytest-incident-i3-004', 'Example #4', 'PYTEST4', 'PyTest4'),
         ],
     )
-    def test_incident(self, name, description, label, tag, tcex: TcEx):
+    def test_incident(self, name, description, label, tag, tcex: TcEx, instance_data: InstanceData):
         """Test incident creation"""
-        batch = tcex.api.tc.v2.batch(owner='TCI')
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
         xid = batch.generate_xid(['pytest', 'incident', name])
         ti = batch.add_group(
             {
@@ -248,9 +253,11 @@ class TestGroup3:
             ('pytest-intrusion_set-i3-004', 'Example #4', 'PYTEST4', 'PyTest4'),
         ],
     )
-    def test_intrusion_set(self, name, description, label, tag, tcex: TcEx):
+    def test_intrusion_set(
+        self, name, description, label, tag, tcex: TcEx, instance_data: InstanceData
+    ):
         """Test intrusion_set creation"""
-        batch = tcex.api.tc.v2.batch(owner='TCI')
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
         xid = batch.generate_xid(['pytest', 'intrusion_set', name])
         ti = batch.add_group(
             {
@@ -279,9 +286,9 @@ class TestGroup3:
             ('pytest-report-i3-004', 'Example #4', 'PYTEST4', 'PyTest4'),
         ],
     )
-    def test_report(self, name, description, label, tag, tcex: TcEx):
+    def test_report(self, name, description, label, tag, tcex: TcEx, instance_data: InstanceData):
         """Test report creation"""
-        batch = tcex.api.tc.v2.batch(owner='TCI')
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
         xid = batch.generate_xid(['pytest', 'report', name])
         ti = batch.add_group(
             {
@@ -312,9 +319,11 @@ class TestGroup3:
             ('pytest-signature-i3-004', 'Example #4', 'PYTEST4', 'PyTest4'),
         ],
     )
-    def test_signature(self, name, description, label, tag, tcex: TcEx):
+    def test_signature(
+        self, name, description, label, tag, tcex: TcEx, instance_data: InstanceData
+    ):
         """Test signature creation"""
-        batch = tcex.api.tc.v2.batch(owner='TCI')
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
         xid = batch.generate_xid(['pytest', 'signature', name])
         ti = batch.add_group(
             {
@@ -346,9 +355,9 @@ class TestGroup3:
             ('pytest-threat-i3-004', 'Example #4', 'PYTEST4', 'PyTest4'),
         ],
     )
-    def test_threat(self, name, description, label, tag, tcex: TcEx):
+    def test_threat(self, name, description, label, tag, tcex: TcEx, instance_data: InstanceData):
         """Test threat creation"""
-        batch = tcex.api.tc.v2.batch(owner='TCI')
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
         xid = batch.generate_xid(['pytest', 'threat', name])
         ti = batch.add_group(
             {

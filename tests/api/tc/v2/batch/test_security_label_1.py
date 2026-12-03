@@ -5,6 +5,7 @@ import pytest
 
 # first-party
 from tcex import TcEx
+from tests.instance_data import InstanceData
 
 
 class TestTags1:
@@ -14,9 +15,9 @@ class TestTags1:
         """Configure setup before all tests."""
 
     @pytest.mark.parametrize('name,label', [('pytest-adversary-i1-001', 'PYTEST1')])
-    def test_security_labels(self, name, label, tcex: TcEx):
+    def test_security_labels(self, name, label, tcex: TcEx, instance_data: InstanceData):
         """Test adversary creation"""
-        batch = tcex.api.tc.v2.batch(owner='TCI')
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
         xid = batch.generate_xid(['pytest', 'adversary', name])
         ti = batch.adversary(name=name, xid=xid)
 
