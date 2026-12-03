@@ -1,6 +1,7 @@
 """TcEx Framework Module"""
 
 import importlib
+import json
 from abc import ABC
 from typing import Any
 
@@ -69,7 +70,7 @@ class GenerateArgsABC(GenerateABC, ABC):
         elif 'properties' in schema:
             properties = schema['properties']
         else:
-            Render.panel.failure(model.schema_json(by_alias=False))
+            Render.panel.failure(json.dumps(schema, indent=2))
 
         # iterate over properties to build docstring
         for arg, prop_data in properties.items():

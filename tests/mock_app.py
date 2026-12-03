@@ -5,6 +5,7 @@ import json
 import os
 import sys
 import uuid
+from http import HTTPStatus
 from pathlib import Path
 from typing import Any
 
@@ -40,8 +41,8 @@ class MockApp:
 
         # properties
         self.tc_api_path = os.getenv('TC_API_PATH')
-        self.tc_token_url = os.getenv('TC_TOKEN_URL')
-        self.tc_token_svc_id = os.getenv('TC_TOKEN_SVC_ID')
+        self.tc_token_url = self.normalize_token_url(os.getenv('TC_TOKEN_URL'))
+        self._service_id: str | None = None  # cached result of the service id resolution
         self.util = Util()
         self._tcex = None
 
@@ -65,10 +66,12 @@ class MockApp:
     @property
     def _config_common(self) -> dict[str, bool | str | None]:
         """Return config data for mocked App."""
+        # resolve once (getenv pops config_data keys); api_default_org defaults to the owner
+        owner = self.getenv('tc_owner', 'TCI')
         return {
             # default
-            'api_default_org': self.getenv('api_default_org'),
-            'tc_owner': self.getenv('tc_owner', 'TCI'),
+            'api_default_org': self.getenv('api_default_org', owner),
+            'tc_owner': owner,
             # logging
             'tc_log_level': self.getenv('tc_log_level', 'trace'),
             'tc_log_to_api': self.getenv('tc_log_to_api', 'false', True),
@@ -261,6 +264,18 @@ class MockApp:
             json.dump(data, fh, indent=2, sort_keys=True)
         os.environ['TCEX_TESTING_INSTALL_JSON'] = install_json_file.absolute().as_posix()
 
+    @staticmethod
+    def normalize_token_url(value: str | None) -> str:
+        """Return the token endpoint path with exactly one trailing slash.
+
+        Defaults to `/internal/token/` when the value is unset or empty. A trailing slash on the
+        provided value is optional.
+        """
+        value = (value or '').strip()
+        if not value:
+            value = '/internal/token'
+        return f'{value.rstrip("/")}/'
+
     @property
     def api_token(self) -> str:
         """Return a valid API token."""
@@ -359,14 +374,76 @@ class MockApp:
         # create install.json file
         self._write_install_json(_install_json)
 
+    @staticmethod
+    def select_service_app_id(apps: list) -> int | str | None:
+        """Return the id of the lowest-id, non-deprecated 'Custom Trigger' app, else None.
+
+        Pure function of the catalog `data` list so it can be tested offline.
+        """
+        ids = [
+            app['id']
+            for app in apps
+            if isinstance(app, dict)
+            and app.get('category') == 'Custom Trigger'
+            and not app.get('deprecated')
+            and app.get('id') is not None
+        ]
+        return min(ids) if ids else None
+
+    def _lookup_service_app_id(self) -> tuple[int | str | None, str]:
+        """Query the app catalog; return (id or None, problem description)."""
+        try:
+            r = self.session.get(
+                f'{self.tc_api_path}/internal/apps/catalog/local/search', verify=False
+            )
+        except Exception as ex:
+            return None, f'catalog lookup request failed ({type(ex).__name__})'
+
+        if r.status_code != HTTPStatus.OK:
+            return None, f'catalog lookup returned status code {r.status_code}'
+
+        try:
+            apps = r.json().get('data')
+        except Exception:
+            apps = None
+        if not isinstance(apps, list):
+            return None, 'catalog lookup response had no data list'
+
+        app_id = self.select_service_app_id(apps)
+        if app_id is None:
+            return None, 'catalog lookup found no Custom Trigger app'
+        return app_id, ''
+
+    @property
+    def service_id(self) -> int | str:
+        """Return the service app id used to mint a service token (cached).
+
+        Resolution order:
+        1. catalog API lookup of the lowest-id non-deprecated 'Custom Trigger' app
+        2. TC_TOKEN_SVC_ID environment variable (fallback)
+        3. RuntimeError
+        """
+        if self._service_id is not None:
+            return self._service_id
+
+        app_id, problem = self._lookup_service_app_id()
+        if app_id is None:
+            app_id = os.getenv('TC_TOKEN_SVC_ID') or None
+        if app_id is None:
+            msg = f'Unable to determine the service id: {problem}; TC_TOKEN_SVC_ID is unset.'
+            raise RuntimeError(msg)
+
+        self._service_id = app_id
+        return app_id
+
     @property
     def service_token(self) -> str:
         """Get a valid TC service token.
 
-        TC_TOKEN_SVC_ID is the ID field from the app catalog item table for a service App.
+        The serviceId is resolved by `service_id` (catalog lookup, then TC_TOKEN_SVC_ID).
         TC_TOKEN_URL is the API endpoint to get a TOKEN.
         """
-        data = {'serviceId': os.getenv('TC_TOKEN_SVC_ID')}
+        data = {'serviceId': self.service_id}
         r = self.session.post(f'{self.tc_api_path}{self.tc_token_url}svc', json=data, verify=False)
         if r.status_code != 200:
             raise RuntimeError(f'This feature requires ThreatConnect 6.0 or higher ({r.text})')

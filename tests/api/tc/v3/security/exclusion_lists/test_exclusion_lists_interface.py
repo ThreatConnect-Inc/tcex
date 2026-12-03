@@ -4,6 +4,20 @@ import pytest
 
 from tcex.api.tc.v3.tql.tql_operator import TqlOperator
 from tests.api.tc.v3.v3_helpers import TestV3, V3Helper
+from tests.instance_data import InstanceData
+
+PERMISSION_MESSAGE = 'System Exclusion List API Access'
+
+
+def create_or_skip(exclusion_list) -> None:
+    """Create the exclusion list; skip only on the 403 account-permission message."""
+    try:
+        exclusion_list.create()
+    except RuntimeError as ex:
+        message = str(ex)
+        if 'status code: 403' in message and PERMISSION_MESSAGE in message:
+            pytest.skip(f'account lacks the {PERMISSION_MESSAGE!r} permission')
+        raise
 
 
 class TestExclusionLists(TestV3):
@@ -48,8 +62,9 @@ class TestExclusionLists(TestV3):
             return
         assert exclusion_lists_exists, 'No exclusion_lists found.'
 
-    def test_exclusion_list_create(self):
+    def test_exclusion_list_create(self, instance_data: InstanceData):
         """Test creating a new exclusion_list."""
+        owner = instance_data.require_owner()
         name = None
         for exclusion_list in self.tcex.api.tc.v3.exclusion_lists():
             name = exclusion_list.model.name
@@ -58,20 +73,21 @@ class TestExclusionLists(TestV3):
         details = {
             'name': name,
             'fixedValues': {'mode': 'replace', 'data': [{'value': 'fixedvalue'}]},
-            'variableValues': {'mode': 'replace', 'data': [{'value': 'variablevalue'}]},
-            'owner': 'TCI',
-            'ownerId': 3,
+            'variableValues': {'mode': 'replace', 'data': [{'value': 'variable*value'}]},
+            'owner': owner.name,
+            'ownerId': owner.id,
         }
         exclusion_list = self.tcex.api.tc.v3.exclusion_list(**details)
-        exclusion_list.create()
+        create_or_skip(exclusion_list)
         try:
             assert exclusion_list.model.id is not None, 'Exclusion List was not created.'
         finally:
             exclusion_list.delete()
 
-    def test_exclusion_list_tql(self):
+    def test_exclusion_list_tql(self, instance_data: InstanceData):
         """Test Artifact get single attached to task by id"""
         # [Create testing] create a temporary exclusion_list
+        owner = instance_data.require_owner()
         name = None
         for exclusion_list in self.tcex.api.tc.v3.exclusion_lists():
             name = exclusion_list.model.name
@@ -80,12 +96,12 @@ class TestExclusionLists(TestV3):
         details = {
             'name': name,
             'fixedValues': {'mode': 'replace', 'data': [{'value': 'fixedvalue'}]},
-            'variableValues': {'mode': 'replace', 'data': [{'value': 'variablevalue'}]},
-            'owner': 'TCI',
-            'ownerId': 3,
+            'variableValues': {'mode': 'replace', 'data': [{'value': 'variable*value'}]},
+            'owner': owner.name,
+            'ownerId': owner.id,
         }
         new_exclusion_list = self.tcex.api.tc.v3.exclusion_list(**details)
-        new_exclusion_list.create()
+        create_or_skip(new_exclusion_list)
         exclusion_lists = self.v3.exclusion_lists()
         exclusion_lists.filter.name(TqlOperator.EQ, name)
         exclusion_lists.filter.id(TqlOperator.EQ, new_exclusion_list.model.id)

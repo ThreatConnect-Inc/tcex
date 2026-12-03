@@ -59,7 +59,7 @@ class GenerateObjectABC(GenerateABC, ABC):
         def cached_dict(self) -> dict[str, dict]:
             '''Return cached data as a dict keyed by name.'''
             return {
-                at.model.name: at.model.dict()
+                at.model.name: at.model.model_dump()
                 for at in self.iterate(base_class=AttributeType)
                 if at.model.name
             }
@@ -83,7 +83,7 @@ class GenerateObjectABC(GenerateABC, ABC):
                     f'{self.i1}def cached_dict(self) -> dict[str, dict]:',
                     f'{self.i2}"""Return cached data as a dict keyed by name."""',
                     f'{self.i2}return {{',
-                    f'{self.i3}at.model.{key_field}: at.model.dict()',
+                    f'{self.i3}at.model.{key_field}: at.model.model_dump()',
                     f'{self.i3}for at in self.iterate(base_class={base_class})',
                     f'{self.i3}if at.model.{key_field}',
                     f'{self.i2}}}',
@@ -707,6 +707,10 @@ class GenerateObjectABC(GenerateABC, ABC):
                     f'| UserModel | UserGroupModel'
                 ),
                 f'{self.i2}):',
+                f'{self.i3}if type.lower() == "user":',
+                f'{self.i4}self.model.assignee.type = "User"  # type: ignore',
+                f'{self.i3}elif type.lower() == "group":',
+                f'{self.i4}self.model.assignee.type = "Group"  # type: ignore',
                 f'{self.i3}self.model.assignee.data = data  # type: ignore',
                 # f'{self.i2}data._staged = True
                 # f'{self.i2}self.model.assignee._staged = True

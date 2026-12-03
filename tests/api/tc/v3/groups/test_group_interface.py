@@ -9,6 +9,7 @@ import pytest
 
 from tcex.api.tc.v3.tql.tql_operator import TqlOperator
 from tests.api.tc.v3.v3_helpers import TestV3, V3Helper
+from tests.instance_data import InstanceData
 
 
 class TestGroups(TestV3):
@@ -163,8 +164,9 @@ class TestGroups(TestV3):
             found_groups += 1
         assert found_groups == 0
 
-    def test_victim_asset_associations(self):
+    def test_victim_asset_associations(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
 
         self.v3_helper.tql_clear(
             ['MyAdversary-01', 'StagedGroup-00', 'StagedGroup-02'], self.v3.groups()
@@ -185,7 +187,7 @@ class TestGroups(TestV3):
         )
         staged_victim.stage_victim_asset(asset)
 
-        staged_victim.update(params={'owner': 'TCI', 'fields': ['_all_']})
+        staged_victim.update(params={'owner': owner_name, 'fields': ['_all_']})
 
         assert asset.as_entity.get('type') == 'Victim Asset : EmailAddress'
         assert asset.as_entity.get('value') == 'Trojan : malware@example.com'
@@ -193,7 +195,7 @@ class TestGroups(TestV3):
         asset = staged_victim.model.assets.data[0]
 
         staged_group.stage_associated_victim_asset(asset)
-        staged_group.update(params={'owner': 'TCI', 'fields': ['_all_']})
+        staged_group.update(params={'owner': owner_name, 'fields': ['_all_']})
 
         found_victim_assets = 0
         staged_victim_asset_found = False
@@ -206,14 +208,16 @@ class TestGroups(TestV3):
         )
         assert staged_victim_asset_found, 'Newly staged victim asset not retrieved'
 
-    def test_group_create_and_retrieve_nested_types(self):
+    def test_group_create_and_retrieve_nested_types(self, instance_data: InstanceData):
         """Test Object Creation
 
         A single test case to hit all sub-type creation (e.g., Notes).
         """
+        owner_name = instance_data.owner_name
+
         groups = self.v3.groups()
         groups.filter.has_indicator.last_modified(TqlOperator.GT, '2021-11-09T00:00:00Z')
-        groups.filter.owner_name(TqlOperator.EQ, 'TCI')
+        groups.filter.owner_name(TqlOperator.EQ, owner_name)
 
         # groups.filter.has_indicator.last_modified(TqlOperator.GT, 'yesterday')
         for group in groups:
@@ -225,42 +229,3 @@ class TestGroups(TestV3):
             # print(group.model.model_dump_json(exclude_none=True, indent=2))
             # print('writable', group.results.writable)
             # print('raw', group.results.raw)
-
-        # # [Create Testing] define object data
-        # object_data = {
-        #     'active': True,
-        #     'attributes': {
-        #         'data': [
-        #             {
-        #                 'type': 'Description',
-        #                 'value': 'TcEx Testing',
-        #                 'default': True,
-        #             }
-        #         ]
-        #     },
-        #     'confidence': 75,
-        #     'description': 'TcEx Testing',
-        #     'ip': '123.123.123.124',
-        #     'rating': 3,
-        #     'source': None,
-        #     'tags': {
-        #         'data': [
-        #             {
-        #                 'name': 'TcEx Testing',
-        #             }
-        #         ]
-        #     },
-        #     'type': 'Address',
-        #     # 'xid': '123.123.123.124',
-        # }
-        # group = self.v3.group(**object_data)
-        # print(group.model.model_dump())
-        # try:
-        #     group.create()
-        # except RuntimeError:
-        #     pass
-        # print('status_code', group.request.status_code)
-        # print('method', group.request.request.method)
-        # print('url', group.request.request.url)
-        # print('body', group.request.request.body)
-        # print('text', group.request.text)

@@ -14,6 +14,7 @@ from tcex.api.tc.v3.security.user_groups.user_group_model import UserGroupModel
 from tcex.api.tc.v3.security.users.user_model import UserModel
 from tcex.api.tc.v3.tql.tql_operator import TqlOperator
 from tests.api.tc.v3.v3_helpers import TestV3, V3Helper
+from tests.instance_data import InstanceData
 
 
 class TestCaseSnippets(TestV3):
@@ -274,8 +275,11 @@ class TestCaseSnippets(TestV3):
         case = self.v3_helper.create_case(name='MyCase-12')
 
         # Begin Snippet
-        for case in self.tcex.api.tc.v3.cases():
-            print(case.model.model_dump(exclude_none=True))
+        for count, case in enumerate(self.tcex.api.tc.v3.cases(), start=1):
+            # print(case.model.model_dump(exclude_none=True))
+            if count >= 1000:
+                # stop paging after 1,000 cases
+                break
 
     def test_case_get_by_name(self):
         """Test snippet"""
@@ -299,14 +303,6 @@ class TestCaseSnippets(TestV3):
         case.update()
         # End Snippet
 
-    def _user_id_by_username(self, user_name: str) -> int | None:
-        """Resolve a user id by username via the v3 users API (None if not found)."""
-        users = self.tcex.api.tc.v3.users()
-        users.filter.user_name(TqlOperator.EQ, user_name)
-        for user in users:
-            return user.model.id
-        return None
-
     @pytest.mark.parametrize(
         argnames='user_or_group,assignee_type',
         argvalues=[
@@ -323,15 +319,19 @@ class TestCaseSnippets(TestV3):
         user_or_group: str,
         assignee_type: Any,
         request: FixtureRequest,
+        instance_data: InstanceData,
     ):
         """Test case for assignee"""
-        user_id_org = self._user_id_by_username('tmosby')
-        if user_id_org is None:
-            pytest.fail('Could not resolve user id for original assignee "tmosby" in TCI.')
+        user_id_org = instance_data.require_user().id
 
-        user_id_new = self._user_id_by_username('rsparkles')
-        if user_id_new is None:
-            pytest.fail('Could not resolve user id for updated assignee "rsparkles" in TCI.')
+        # a Group assignee only accepts group fields (id/name); 'user_name' is rejected (HTTP 400)
+        if user_or_group == 'Group':
+            group = instance_data.require_user_group()
+            user_id_new = group.id
+            assignee_fields: dict[str, Any] = {'id': group.id, 'name': group.name}
+        else:
+            user_id_new = instance_data.require_second_user().id
+            assignee_fields = {'id': user_id_new, 'user_name': 'blah'}
 
         case = self.v3_helper.create_case(
             name=request.node.name,
@@ -340,11 +340,9 @@ class TestCaseSnippets(TestV3):
         assert case.model.assignee.data, 'Created case assignee not set'
 
         if assignee_type == AssigneeModel:
-            assignee = assignee_type(
-                **{'type': user_or_group, 'data': {'id': user_id_new, 'user_name': 'blah'}}
-            )  # type: ignore[assignment]
+            assignee = assignee_type(type=user_or_group, data=assignee_fields)  # type: ignore[assignment]
         else:
-            assignee = assignee_type(**{'id': user_id_new, 'user_name': 'blah'})
+            assignee = assignee_type(**assignee_fields)
         case.stage_assignee(type=user_or_group, data=assignee)
         case.update()
 

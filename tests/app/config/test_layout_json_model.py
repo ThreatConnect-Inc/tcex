@@ -166,7 +166,11 @@ class TestLayoutJsonModel:
             ddiff = DeepDiff(
                 json_dict,
                 # template requires json dump to serialize certain fields
-                json.loads(lj.model.json(by_alias=True, exclude_defaults=True, exclude_none=True)),
+                json.loads(
+                    lj.model.model_dump_json(
+                        by_alias=True, exclude_defaults=True, exclude_none=True
+                    )
+                ),
                 ignore_order=True,
             )
             assert not ddiff, f'Failed validation of file {fqfn.name}'

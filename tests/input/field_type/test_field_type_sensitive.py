@@ -391,7 +391,7 @@ class TestInputsFieldTypeSensitive(InputTest):
         assert isinstance(tcex.inputs.model.my_sensitive, Sensitive)  # type: ignore
 
         # code coverage -> def:__modify_schema__
-        tcex.inputs.model.schema()
+        tcex.inputs.model.model_json_schema()
 
         # TODO: [validate] this operation fails in pydantic v2
         # code coverage -> def:validate->return value

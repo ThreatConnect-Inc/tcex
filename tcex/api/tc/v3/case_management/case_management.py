@@ -23,7 +23,13 @@ class CaseManagement:
         >>> from tcex.api.tc.v3.case_management.model.artifact_model import (
         ...     ArtifactModel,
         ... )
-        >>> print(ArtifactModel.schema_json(by_alias=False, indent=2))
+        >>> import json
+        >>> print(
+        ...     json.dumps(
+        ...         ArtifactModel.model_json_schema(by_alias=False),
+        ...         indent=2,
+        ...     )
+        ... )
 
         Args:
             **kwargs: Additional keyword arguments.

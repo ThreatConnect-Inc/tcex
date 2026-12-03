@@ -124,6 +124,10 @@ class Task(ObjectABC):
         elif isinstance(
             data, AssigneeUserModel | AssigneeUserGroupModel | UserModel | UserGroupModel
         ):
+            if type.lower() == 'user':
+                self.model.assignee.type = 'User'  # type: ignore
+            elif type.lower() == 'group':
+                self.model.assignee.type = 'Group'  # type: ignore
             self.model.assignee.data = data  # type: ignore
         self.model.assignee.data._staged = True  # type: ignore  # noqa: SLF001
 

@@ -9,6 +9,7 @@ import pytest
 
 from tcex.api.tc.v3.tql.tql_operator import TqlOperator
 from tests.api.tc.v3.v3_helpers import TestV3, V3Helper
+from tests.instance_data import InstanceData
 
 
 class TestVictimSnippets(TestV3):
@@ -26,8 +27,10 @@ class TestVictimSnippets(TestV3):
         for victim in victims:
             victim.delete()
 
-    def test_victim_stage_asset(self):
+    def test_victim_stage_asset(self, instance_data: InstanceData):
         """Test snippet"""
+        owner_name = instance_data.owner_name
+
         victim = self.v3_helper.create_victim()
 
         # Begin Snippet
@@ -37,7 +40,7 @@ class TestVictimSnippets(TestV3):
         )
         victim.stage_victim_asset(asset)
 
-        victim.update(params={'owner': 'TCI'})
+        victim.update(params={'owner': owner_name})
         # End Snippet
 
     def test_victim_add_group_association_to_asset(self):

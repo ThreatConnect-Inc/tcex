@@ -84,7 +84,9 @@ class Owners(ObjectCollectionABC):
     def cached_dict(self) -> dict[str, dict]:
         """Return cached data as a dict keyed by name."""
         return {
-            at.model.name: at.model.dict() for at in self.iterate(base_class=Owner) if at.model.name
+            at.model.name: at.model.model_dump()
+            for at in self.iterate(base_class=Owner)
+            if at.model.name
         }
 
     @property

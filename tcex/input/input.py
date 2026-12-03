@@ -338,7 +338,7 @@ class Input:
         """Return only defined properties from model (exclude additional)."""
         properties = set()
         for model in self.models:
-            properties.update(model.schema().get('properties').keys())
+            properties.update(model.model_json_schema().get('properties').keys())
 
         return properties
 

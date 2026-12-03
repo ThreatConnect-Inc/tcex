@@ -15,10 +15,13 @@ from deepdiff.diff import DeepDiff
 # first-party
 from tcex import TcEx
 from tcex.api.tc.v2.batch.batch_cleaner import BatchCleaner
+from tcex.api.tc.v3.attribute_types.attribute_type_model import AttributeTypeModel
 
 # ---------------------------------------------------------------------------
 # Test hashes (valid lengths: md5=32, sha1=40, sha256=64)
 # ---------------------------------------------------------------------------
+ELLIPSIS_LEN: int = 3
+DESC_MAX_SIZE: int = 102400
 MD5: str = 'a' * 32
 MD5_ALT: str = 'f' * 32
 SHA1: str = 'b' * 40
@@ -302,6 +305,169 @@ def test_auto_truncate_returns_non_string_as_is() -> None:
     """Verify non-string attribute values are returned unchanged."""
     config = {'TestAttr': {'max_size': 5}}
     assert BatchCleaner.auto_truncate_attribute('TestAttr', 12345, config) == 12345  # type: ignore[arg-type]
+
+
+# ---------------------------------------------------------------------------
+# auto_truncate_attribute - UTF-16 code unit semantics (APP-5648)
+# ---------------------------------------------------------------------------
+
+
+def utf16_units(value: str) -> int:
+    """Return the length of a string in UTF-16 code units (lone surrogates counted).
+
+    Args:
+        value: The string to measure.
+
+    Returns:
+        The number of UTF-16 code units.
+    """
+    return len(value.encode('utf-16-le', 'surrogatepass')) // 2
+
+
+def test_auto_truncate_astral_only_value_fits_utf16_limit() -> None:
+    """Verify a very long astral-only value is cut to the UTF-16 limit and stays valid."""
+    max_size = 65536
+    value = '\U0001d4c1' * 40000  # 80000 UTF-16 units, 40000 code points
+    result = BatchCleaner.auto_truncate_attribute(
+        'TestAttr', value, {'TestAttr': {'max_size': max_size}}
+    )
+    assert utf16_units(result) <= max_size
+    assert result.endswith('...')
+    # strict encoding fails on any lone surrogate
+    assert len(result.encode('utf-16-le')) // 2 <= max_size
+
+
+@pytest.mark.parametrize(
+    argnames='value',
+    argvalues=[
+        pytest.param('ab' + '\U0001f600' * 30, id='pass-ascii-then-emoji'),
+        pytest.param('aé中' + '\U0001f600\U0001f1f8\U0001f1e6' * 10, id='pass-bmp-emoji-flag'),
+        pytest.param('\U0001f1f8\U0001f1e6' * 15, id='pass-flags-only'),
+        pytest.param('x\U0001f600' * 20, id='pass-alternating-ascii-emoji'),
+    ],
+)
+@pytest.mark.parametrize(
+    argnames='max_size',
+    argvalues=[pytest.param(size, id=f'max-{size}') for size in range(4, 40)],
+)
+def test_auto_truncate_never_splits_surrogate_pair(value: str, max_size: int) -> None:
+    """Verify no lone surrogate is produced and the bound holds for every cut position.
+
+    Args:
+        value: A value mixing BMP characters, emoji, and a flag sequence.
+        max_size: The maximum allowed UTF-16 code units.
+    """
+    result = BatchCleaner.auto_truncate_attribute(
+        'TestAttr', value, {'TestAttr': {'max_size': max_size}}
+    )
+    # strict encode raises UnicodeEncodeError on a lone surrogate
+    result.encode('utf-16-le')
+    assert utf16_units(result) <= max_size
+    assert utf16_units(value) > max_size
+    if max_size > ELLIPSIS_LEN:
+        assert result.endswith('...')
+
+
+@pytest.mark.parametrize(
+    argnames='value,max_size',
+    argvalues=[
+        pytest.param('short', 100, id='pass-within-limit'),
+        pytest.param('exact len!', 10, id='pass-at-limit'),
+        pytest.param('this is way too long', 10, id='pass-over-limit'),
+        pytest.param('abcdef', 2, id='pass-max-below-ellipsis'),
+        pytest.param('abcdef', 3, id='pass-max-equals-ellipsis'),
+        pytest.param('abcdef', 4, id='pass-max-above-ellipsis'),
+        pytest.param('a' * 1000, 500, id='pass-long-ascii'),
+    ],
+)
+def test_auto_truncate_ascii_matches_legacy_behavior(value: str, max_size: int) -> None:
+    """Verify ASCII-only output is identical to the prior code-point based behavior.
+
+    Args:
+        value: An ASCII attribute value.
+        max_size: The maximum allowed length.
+    """
+    if len(value) <= max_size:
+        expected = value
+    elif max_size <= ELLIPSIS_LEN:
+        expected = value[:max_size]
+    else:
+        expected = value[: max_size - ELLIPSIS_LEN] + '...'
+    result = BatchCleaner.auto_truncate_attribute(
+        'TestAttr', value, {'TestAttr': {'max_size': max_size}}
+    )
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    argnames='value,max_size,expect_unchanged',
+    argvalues=[
+        pytest.param('\U0001f600' * 5, 10, True, id='pass-astral-exactly-at-limit'),
+        pytest.param('\U0001f600' * 5 + 'a', 10, False, id='pass-astral-one-unit-over'),
+        pytest.param('\U0001f600' * 5, 9, False, id='pass-astral-one-unit-under-limit'),
+        pytest.param('\U0001f600' * 10, 10, False, id='pass-code-points-equal-but-units-over'),
+        pytest.param('a' * 10, 10, True, id='pass-bmp-exactly-at-limit'),
+        pytest.param('a' * 11, 10, False, id='pass-bmp-one-over'),
+    ],
+)
+def test_auto_truncate_utf16_boundary(value: str, max_size: int, expect_unchanged: bool) -> None:
+    """Verify values at exactly max_size UTF-16 units are untouched and one over is cut.
+
+    Args:
+        value: The attribute value.
+        max_size: The maximum allowed UTF-16 code units.
+        expect_unchanged: Whether the value should be returned as-is.
+    """
+    result = BatchCleaner.auto_truncate_attribute(
+        'TestAttr', value, {'TestAttr': {'max_size': max_size}}
+    )
+    if expect_unchanged:
+        assert result == value
+    else:
+        assert result != value
+        assert result.endswith('...')
+        assert utf16_units(result) <= max_size
+
+
+@pytest.mark.parametrize(
+    argnames='value',
+    argvalues=[
+        pytest.param('\ud800' * 50, id='pass-lone-high-surrogates'),
+        pytest.param('\udc00' * 50, id='pass-lone-low-surrogates'),
+        pytest.param('a' * 8 + '\ud83d' + 'b' * 40, id='pass-lone-high-in-ascii'),
+        pytest.param('\ud83d' + '\U0001f600' * 20, id='pass-lone-high-before-emoji'),
+    ],
+)
+def test_auto_truncate_lone_surrogate_does_not_raise(value: str) -> None:
+    """Verify lone-surrogate input does not raise and the result respects the limit.
+
+    Args:
+        value: A string containing unpaired surrogate code points.
+    """
+    max_size = 20
+    result = BatchCleaner.auto_truncate_attribute(
+        'TestAttr', value, {'TestAttr': {'max_size': max_size}}
+    )
+    assert utf16_units(result) <= max_size
+
+
+def test_auto_truncate_attribute_type_model_dump_shape() -> None:
+    """Verify config built from AttributeTypeModel.model_dump() drives truncation.
+
+    ``AttributeType.cached_dict`` yields ``model_dump()`` output keyed by name, so the
+    cleaner must work with that shape (no network).
+    """
+
+    model = AttributeTypeModel(name='Description', max_size=DESC_MAX_SIZE)
+    config = {model.name: model.model_dump()}
+    assert config['Description']['max_size'] == DESC_MAX_SIZE
+
+    value = '\U0001d4c1' * 80000  # 160000 UTF-16 units
+    result = BatchCleaner.auto_truncate_attribute('Description', value, config)
+    assert result != value
+    assert result.endswith('...')
+    assert utf16_units(result) <= DESC_MAX_SIZE
+    result.encode('utf-16-le')
 
 
 # ---------------------------------------------------------------------------

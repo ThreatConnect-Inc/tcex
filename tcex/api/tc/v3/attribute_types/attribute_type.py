@@ -87,7 +87,7 @@ class AttributeTypes(ObjectCollectionABC):
     def cached_dict(self) -> dict[str, dict]:
         """Return cached data as a dict keyed by name."""
         return {
-            at.model.name: at.model.dict()
+            at.model.name: at.model.model_dump()
             for at in self.iterate(base_class=AttributeType)
             if at.model.name
         }
