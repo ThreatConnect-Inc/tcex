@@ -65,7 +65,7 @@ class TestInputsConfig:
         # get instance of tcex with config_file kwargs
         tcex = TcEx(config=config_data)
 
-        # print(tcex.inputs.model.json(indent=2))
+        # print(tcex.inputs.model.model_dump_json(indent=2))
         assert tcex.inputs.model.external_config_item == config_data.get(  # type: ignore
             'external_config_item'
         )
@@ -115,7 +115,7 @@ class TestInputsConfig:
         # get instance of tcex with config_file kwargs
         tcex = TcEx(config_file=config_file)
 
-        # print(tcex.inputs.model.json(indent=2))
+        # print(tcex.inputs.model.model_dump_json(indent=2))
         assert tcex.inputs.model.external_config_item == config_data.get(  # type: ignore
             'external_config_item'
         )

@@ -15,6 +15,7 @@ from typing import Annotated, Any
 import pytest
 from pydantic import BaseModel, ValidationError
 from tests.input.field_type.util import InputTest
+from tests.instance_data import InstanceData
 from tests.mock_app import MockApp  # TYPE-CHECKING
 
 from tcex.input.field_type import EditChoice, edit_choice
@@ -95,32 +96,34 @@ class TestInputsFieldTypes(InputTest):
             #
             # Pass Testing
             #
+            # the {owner}, {user} and {user_group} tokens are resolved in the test body through
+            # instance_data, so no instance specific data is hardcoded here.
             pytest.param(
-                'bsummers@threatconnect.com',
-                'bsummers@threatconnect.com',
+                '{user}',
+                '{user}',
                 False,
                 False,
                 None,
                 False,
-                id='pass-normal-input',
+                id='pass-instance-user',
             ),
             pytest.param(
-                '${users:bsummers@threatconnect.com}',
-                'bsummers@threatconnect.com',
+                '${users:{user}}',
+                '{user}',
                 False,
                 False,
                 None,
                 False,
-                id='pass-normal-users-variable',
+                id='pass-instance-user-users-variable',
             ),
             pytest.param(
-                '${user_groups:bsummers@threatconnect.com}',
-                'bsummers@threatconnect.com',
+                '${user_groups:{user_group}}',
+                '{user_group}',
                 False,
                 False,
                 None,
                 False,
-                id='pass-normal-user_groups-variable',
+                id='pass-instance-user-group-user-groups-variable',
             ),
             pytest.param(
                 'choice_1', 'choice_1', False, False, None, False, id='pass-required-valid-choice'
@@ -141,7 +144,9 @@ class TestInputsFieldTypes(InputTest):
                 'Report', 'Report', False, False, None, False, id='pass-group-type-report'
             ),
             pytest.param('Host', 'Host', False, False, None, False, id='pass-indicator-type-host'),
-            pytest.param('TCI', 'TCI', False, False, None, False, id='pass-owner-tci'),
+            pytest.param(
+                '{owner}', '{owner}', False, False, None, False, id='pass-instance-owner'
+            ),
             pytest.param(None, None, True, False, None, False, id='pass-optional-none-input'),
             pytest.param(
                 'choice_1',
@@ -220,6 +225,7 @@ class TestInputsFieldTypes(InputTest):
         allow_additional: bool,
         playbook_app: Callable[..., MockApp],
         transformations: dict[str, str] | None,
+        instance_data: InstanceData,
     ) -> None:
         """Test custom EditChoice field type with advanced features.
 
@@ -246,6 +252,13 @@ class TestInputsFieldTypes(InputTest):
                     value_transformations=transformations, allow_additional=allow_additional
                 )
             )  # type: ignore
+
+        # resolve placeholder tokens; the validator returns the instance's casing of the matched
+        # valid value, so expected uses the same value.
+        if input_value:
+            input_value = instance_data.resolve(input_value)
+        if expected:
+            expected = instance_data.resolve(expected)
 
         pytest_model = PytestModelOptional
         if optional is False:

@@ -5,6 +5,7 @@ import pytest
 
 
 from tcex import TcEx
+from tests.instance_data import InstanceData
 
 
 class TestIndicator2:
@@ -22,9 +23,11 @@ class TestIndicator2:
             ('2.22.222.4', 'Example #4', 'PYTEST4', 'PyTest4'),
         ],
     )
-    def test_address(self, indicator, description, label, tag, tcex: TcEx):
+    def test_address(
+        self, indicator, description, label, tag, tcex: TcEx, instance_data: InstanceData
+    ):
         """Test address creation"""
-        batch = tcex.api.tc.v2.batch(owner='TCI')
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
         xid = batch.generate_xid(['pytest', 'address', indicator])
         ti = batch.indicator(
             indicator_type='Address', summary=indicator, rating='5.0', confidence='100', xid=xid
@@ -47,9 +50,11 @@ class TestIndicator2:
             ('pytest-email_address-i2-004@test.com', 'Example #4', 'PYTEST:4', 'PyTest4'),
         ],
     )
-    def test_email_address(self, indicator, description, label, tag, tcex: TcEx):
+    def test_email_address(
+        self, indicator, description, label, tag, tcex: TcEx, instance_data: InstanceData
+    ):
         """Test email_address creation"""
-        batch = tcex.api.tc.v2.batch(owner='TCI')
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
         xid = batch.generate_xid(['pytest', 'email_address', indicator])
         ti = batch.indicator(
             indicator_type='EmailAddress',
@@ -76,9 +81,11 @@ class TestIndicator2:
             ('d2', 'd2', 'd2', 'Example #4', 'PYTEST:4', 'PyTest4'),
         ],
     )
-    def test_file(self, md5, sha1, sha256, description, label, tag, tcex: TcEx):
+    def test_file(
+        self, md5, sha1, sha256, description, label, tag, tcex: TcEx, instance_data: InstanceData
+    ):
         """Test file creation"""
-        batch = tcex.api.tc.v2.batch(owner='TCI')
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
         xid = batch.generate_xid(['pytest', 'file', md5, sha1, sha256])
         ti = batch.indicator(
             indicator_type='File',
@@ -105,9 +112,11 @@ class TestIndicator2:
             ('pytest-host-i2-004.com', 'Example #4', 'PYTEST:4', 'PyTest4'),
         ],
     )
-    def test_host(self, indicator, description, label, tag, tcex: TcEx):
+    def test_host(
+        self, indicator, description, label, tag, tcex: TcEx, instance_data: InstanceData
+    ):
         """Test host creation"""
-        batch = tcex.api.tc.v2.batch(owner='TCI')
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
         xid = batch.generate_xid(['pytest', 'host', indicator])
         ti = batch.indicator(
             indicator_type='Host', summary=indicator, rating='5.0', confidence='100', xid=xid
@@ -130,9 +139,9 @@ class TestIndicator2:
             ('https://pytest-url-i2-004.com', 'Example #4', 'PYTEST:4', 'PyTest4'),
         ],
     )
-    def test_url(self, indicator, description, label, tag, tcex: TcEx):
+    def test_url(self, indicator, description, label, tag, tcex: TcEx, instance_data: InstanceData):
         """Test url creation"""
-        batch = tcex.api.tc.v2.batch(owner='TCI')
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name)
         xid = batch.generate_xid(['pytest', 'url', indicator])
         ti = batch.indicator(
             indicator_type='URL', summary=indicator, rating='5.0', confidence='100', xid=xid

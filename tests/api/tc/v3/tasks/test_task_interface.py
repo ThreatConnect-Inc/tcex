@@ -12,6 +12,7 @@ from _pytest.fixtures import FixtureRequest
 
 from tcex.api.tc.v3.tql.tql_operator import TqlOperator
 from tests.api.tc.v3.v3_helpers import TestV3, V3Helper
+from tests.instance_data import InstanceData
 
 
 class TestTasks(TestV3):
@@ -346,7 +347,9 @@ class TestTasks(TestV3):
         assert len(tasks) == task_count
         assert not task_ids, 'Not all tasks were returned.'
 
-    def test_task_get_single_by_id_properties(self, request: FixtureRequest):
+    def test_task_get_single_by_id_properties(
+        self, request: FixtureRequest, instance_data: InstanceData
+    ):
         """Test Task get single attached to task by id"""
         # [Pre-Requisite] - create case
         case = self.v3_helper.create_case()
@@ -394,7 +397,7 @@ class TestTasks(TestV3):
 
             notes_text.append(text)
 
-        assignee = {'type': 'User', 'data': {'userName': 'bpurdy@threatconnect.com'}}
+        assignee = instance_data.require_user().assignee_payload()
         # [Create Testing] define task data
         task_data = {
             'case_id': case.model.id,
@@ -458,13 +461,13 @@ class TestTasks(TestV3):
             artifact_summaries.remove(artifact.summary)
         assert not artifact_summaries, 'Incorrect amount of artifacts were retrieved'
 
-    def test_task_update_properties(self, request: FixtureRequest):
+    def test_task_update_properties(self, request: FixtureRequest, instance_data: InstanceData):
         """Test updating artifacts properties"""
         # [Pre-Requisite] - create case
         case = self.v3_helper.create_case()
 
         # [Pre-Requisite] define assignee data
-        assignee = {'type': 'User', 'data': {'userName': 'bpurdy@threatconnect.com'}}
+        assignee = instance_data.require_user().assignee_payload()
 
         # [Pre-Requisite] - create a task which the main task is dependent on
         task_data = {

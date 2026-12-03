@@ -13,6 +13,7 @@ from _pytest.fixtures import FixtureRequest
 
 from tcex.api.tc.v3.tql.tql_operator import TqlOperator
 from tests.api.tc.v3.v3_helpers import TestV3, V3Helper
+from tests.instance_data import InstanceData
 
 
 class TestCases(TestV3):
@@ -112,17 +113,19 @@ class TestCases(TestV3):
 
         self.v3_helper._associations(case, case_2, case_3, association_data)
 
-    def test_case_create_and_retrieve_nested_types(self, request: FixtureRequest):
+    def test_case_create_and_retrieve_nested_types(
+        self, request: FixtureRequest, instance_data: InstanceData
+    ):
         """Test Object Creation
 
         A single test case to hit all sub-type creation (e.g., Notes).
         """
-        assignee = {'type': 'User', 'data': {'user_name': 'bpurdy@threatconnect.com'}}
+        assignee = instance_data.require_user().assignee_payload()
 
         case_data = {
             'name': request.node.name,
             'description': f'A description for {request.node.name}',
-            'owner': 'TCI',
+            'owner': instance_data.owner_name,
             'resolution': 'Not Specified',
             'assignee': assignee,
             'severity': 'Low',
@@ -260,7 +263,7 @@ class TestCases(TestV3):
         # cleanup
         case.delete()
 
-    def test_case_nested_objects(self, request: FixtureRequest):
+    def test_case_nested_objects(self, request: FixtureRequest, instance_data: InstanceData):
         """Test nested objects on a Case"""
         # [Pre-Requisite] - create case with artifact data
         artifact_data = {
@@ -270,7 +273,7 @@ class TestCases(TestV3):
         case_data = {
             'name': request.node.name,
             'description': f'A description for {request.node.name}',
-            'owner': 'TCI',
+            'owner': instance_data.owner_name,
             'resolution': 'Not Specified',
             'artifacts': {'data': [artifact_data]},
             'attributes': {'data': [{'type': 'Description', 'value': 'Description 1'}]},
@@ -368,7 +371,7 @@ class TestCases(TestV3):
         # cleanup
         case.delete()
 
-    def test_case_all_filters(self, request: FixtureRequest):
+    def test_case_all_filters(self, request: FixtureRequest, instance_data: InstanceData):
         """Test TQL Filters for case on a Case"""
 
         case_open_time = datetime.now() - timedelta(days=15)
@@ -377,13 +380,12 @@ class TestCases(TestV3):
         case_occurrence_time = datetime.now() - timedelta(days=20)
 
         assignee = {'type': 'User', 'data': {'user_name': os.getenv('TC_API_ACCESS_ID')}}
-        # assignee = {'type': 'Group', 'data': {'name': 'TcEx Testing'}}
 
         # [Create Testing] define case data
         case_data = {
             'name': request.node.name,
             'description': f'A description for {request.node.name}',
-            'owner': 'TCI',
+            'owner': instance_data.owner_name,
             'resolution': 'Not Specified',
             'severity': 'Low',
             'assignee': assignee,
@@ -632,7 +634,6 @@ class TestCases(TestV3):
     #
     #         notes_text.append(text)
     #
-    #     assignee = {'type': 'User', 'data': {'userName': 'bpurdy@threatconnect.com'}}
     #     # [Create Testing] define case data
     #     case_data = {
     #         'case_id': case.model.id,
@@ -699,7 +700,6 @@ class TestCases(TestV3):
     #     case = self.v3_helper.create_case()
     #
     #     # [Pre-Requisite] define assignee data
-    #     assignee = {'type': 'User', 'data': {'user_name': 'bpurdy@threatconnect.com'}}
     #
     #     # [Pre-Requisite] - create a case which the main case is dependent on
     #     case_data = {

@@ -6,6 +6,7 @@ from typing import cast
 
 from tcex import TcEx
 from tcex.api.tc.v2.batch.group import Group
+from tests.instance_data import InstanceData
 
 
 class TestGroup1:
@@ -16,9 +17,9 @@ class TestGroup1:
     def setup_class(self):
         """Configure setup before all tests."""
 
-    def test_group_associations(self, tcex: TcEx):
+    def test_group_associations(self, tcex: TcEx, instance_data: InstanceData):
         """Test adversary creation"""
-        batch = tcex.api.tc.v2.batch(owner='TCI', halt_on_error=False)
+        batch = tcex.api.tc.v2.batch(owner=instance_data.owner_name, halt_on_error=False)
 
         # reduce max chunk size to ensure associations are correct
         batch._batch_max_chunk = 2

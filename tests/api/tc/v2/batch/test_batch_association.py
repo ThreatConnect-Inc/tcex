@@ -1,6 +1,5 @@
 """TcEx Framework Module"""
 
-import os
 from datetime import datetime, timedelta
 
 import pytest
@@ -8,6 +7,7 @@ import pytest
 from tcex import TcEx
 from tcex.api.tc.v2.batch.association import Association
 from tcex.api.tc.v3.tql.tql_operator import TqlOperator
+from tests.instance_data import InstanceData
 
 
 class TestBatchAssociation:
@@ -15,6 +15,7 @@ class TestBatchAssociation:
 
     staged_indicators: set
     staged_groups: set
+    owner: str
 
     def setup_method(self):
         """Configure setup before all tests."""
@@ -24,16 +25,14 @@ class TestBatchAssociation:
 
     def cleanup(self, tcex: TcEx):
         """Test batch attributes creation"""
-        groups = tcex.api.tc.v3.groups(
-            params={'owner': os.getenv('TC_OWNER', 'TCI'), 'fields': ['associatedGroups']}
-        )
+        groups = tcex.api.tc.v3.groups(params={'owner': self.owner, 'fields': ['associatedGroups']})
         for group in groups:
             if group.model.name in self.staged_groups:
                 group.delete()
                 print(group.model.name)
 
         indicators = tcex.api.tc.v3.indicators(
-            params={'owner': os.getenv('TC_OWNER', 'TCI'), 'fields': ['associatedGroups']}
+            params={'owner': self.owner, 'fields': ['associatedGroups']}
         )
         for indicator in indicators:
             if indicator.model.summary in self.staged_indicators:
@@ -93,7 +92,7 @@ class TestBatchAssociation:
 
     def get_id_by_name(self, name, tcex):
         """Get the ID of a group by its name."""
-        groups = tcex.api.tc.v3.groups(params={'owner': os.getenv('TC_OWNER', 'TCI')})
+        groups = tcex.api.tc.v3.groups(params={'owner': self.owner})
         groups.filter.summary(TqlOperator.EQ, name)
         for group in groups:
             if group.model.name == name:
@@ -102,7 +101,7 @@ class TestBatchAssociation:
 
     def get_id_by_summary(self, summary, tcex):
         """Get the ID of a group by its name."""
-        indicators = tcex.api.tc.v3.indicators(params={'owner': os.getenv('TC_OWNER', 'TCI')})
+        indicators = tcex.api.tc.v3.indicators(params={'owner': self.owner})
         indicators.filter.summary(TqlOperator.EQ, summary)
         for indicator in indicators:
             if indicator.model.summary == summary:
@@ -278,10 +277,13 @@ class TestBatchAssociation:
             ),
         ],
     )
-    def test_association_as_kwargs(self, staged_data, association_data, expectation, tcex: TcEx):
+    def test_association_as_kwargs(
+        self, staged_data, association_data, expectation, tcex: TcEx, instance_data: InstanceData
+    ):
         """Test batch attributes creation"""
+        self.owner = instance_data.owner_name
         self.cleanup(tcex)
-        batch = tcex.api.tc.v2.batch(owner=os.getenv('TC_OWNER', 'TCI'))
+        batch = tcex.api.tc.v2.batch(owner=self.owner)
         for data in staged_data:
             self.create_staged_data(data=data, batch=batch)
         batch_status = batch.submit_all()

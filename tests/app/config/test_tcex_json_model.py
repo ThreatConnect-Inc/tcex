@@ -161,7 +161,11 @@ class TestTcexJsonModel:
             ddiff = DeepDiff(
                 json_dict,
                 # template requires json dump to serialize certain fields
-                json.loads(tj.model.json(by_alias=True, exclude_defaults=True, exclude_none=True)),
+                json.loads(
+                    tj.model.model_dump_json(
+                        by_alias=True, exclude_defaults=True, exclude_none=True
+                    )
+                ),
                 ignore_order=True,
             )
             assert not ddiff, f'Failed validation of file {fqfn.name}'
@@ -196,7 +200,7 @@ class TestTcexJsonModel:
 
         try:
             tj.update.multiple(template='service_api')
-            # print(tj.model.schema_json())
+            # print(tj.model.model_json_schema())
             # print(tj.model.model_dump_json(exclude_defaults=False, exclude_none=True, indent=2))
             assert True
         except Exception as ex:

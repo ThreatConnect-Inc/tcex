@@ -84,7 +84,7 @@ class Users(ObjectCollectionABC):
     def cached_dict(self) -> dict[str, dict]:
         """Return cached data as a dict keyed by name."""
         return {
-            at.model.user_name: at.model.dict()
+            at.model.user_name: at.model.model_dump()
             for at in self.iterate(base_class=User)
             if at.model.user_name
         }

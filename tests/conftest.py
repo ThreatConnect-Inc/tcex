@@ -1,6 +1,7 @@
 """TcEx Framework Module"""
 
 
+import contextlib
 import hashlib
 import logging
 import os
@@ -26,6 +27,7 @@ from tcex.logger.trace_logger import TraceLogger
 from tcex.pleb.cached_property import cached_property
 from tcex.pleb.scoped_property import scoped_property
 from tcex.registry import registry
+from tests.instance_data import InstanceData
 from tests.mock_app import MockApp
 
 _logger: TraceLogger = logging.getLogger(__name__.split('.', maxsplit=1)[0])  # type: ignore
@@ -181,6 +183,16 @@ def tcex_proxy() -> Iterator[TcEx]:
     app.tcex.app.token.shutdown = True
 
 
+@pytest.fixture(scope='session')
+def instance_data() -> InstanceData:
+    """Return the lazy, per-worker cache of instance-specific test data.
+
+    This fixture never raises and never touches the network; discovery happens in the
+    accessors (``require_*`` skips, hard errors raise there).
+    """
+    return InstanceData()
+
+
 #
 # pytest startup/shutdown configuration
 #
@@ -216,11 +228,34 @@ def pytest_configure(config):
     if not is_port_in_use():
         tcp_fake_server = TcpFakeServer((server_address, server_port), server_type='redis')
         tcp_fake_server.daemon_threads = True
-        t = Thread(target=tcp_fake_server.serve_forever, daemon=True)
+        # short poll interval so shutdown() at teardown does not block up to 0.5s
+        t = Thread(
+            target=tcp_fake_server.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True
+        )
         t.start()
         config.tcp_fake_server = tcp_fake_server  # type: ignore
 
         print('Starting fake Redis server.')  # noqa: T201
+
+
+def _reset_filesystem_cache(config) -> None:
+    """Delete stale cached_property_filesystem pickles from a previous test run.
+
+    The filesystem cache has a 24h TTL while instance data (e.g. user groups) can change between
+    runs, so stale pickles must never leak into a new session. The tests write the cache to
+    ``tests/tcex_cache`` (Input sets tempfile.tempdir to the tests dir), so that directory is
+    targeted explicitly. Only the controller process cleans up; xdist workers share the files.
+    """
+    if hasattr(config, 'workerinput'):
+        return
+
+    cache_dir = Path(os.environ.get('TCEX_TEST_DIR', 'tests')) / 'tcex_cache'
+    if not cache_dir.is_dir():
+        return
+
+    for cache_file in cache_dir.glob('*.pkl'):
+        with contextlib.suppress(OSError):
+            cache_file.unlink()
 
 
 def pytest_sessionstart(session):
@@ -229,6 +264,7 @@ def pytest_sessionstart(session):
     Runs after the Session object has been created and before performing collection and entering
     the run test loop.
     """
+    _reset_filesystem_cache(session.config)
 
 
 def pytest_sessionfinish(session, exitstatus):
@@ -241,8 +277,8 @@ def pytest_sessionfinish(session, exitstatus):
 def pytest_unconfigure(config):
     """Execute unconfigure logic before test process is exited."""
     if config.tcp_fake_server:  # type: ignore
-        config.tcp_fake_server.server_close()  # type: ignore
         config.tcp_fake_server.shutdown()  # type: ignore
+        config.tcp_fake_server.server_close()  # type: ignore
 
     try:
         # remove temp app_config.json file

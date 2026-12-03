@@ -6,6 +6,8 @@
 -   APP-5525 - [Batch] update batch dedup code to correctly handle case-insensitive IOCs"
 -   APP-5622 - [AI] Hardened enforce_no_branch_change.sh / enforce_no_commit.sh hooks for portability
 -   APP-5623 - Loosened dependency version pins in pyproject.toml to reduce future CVE churn
+-   APP-5648 - [Batch] Fixed auto truncate of attribute values to measure length in UTF-16 code units (as enforced by ThreatConnect) so values with emoji/astral characters no longer exceed the limit
+-   APP-6018 - [API] Removed remaining Pydantic v1 API usage (`dict()`, `schema()`, `schema_json()`) in favor of the v2 equivalents
 
 ## 5.0.0
 
